@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Bar Bingo – 3x3</title>
+  <style>
+    :root {
+      --caseys-red:   #d42027;
+      --caseys-yellow:#ffd34a;
+      --caseys-brown: #6b3b17;
+      --caseys-dark:  #2b1a10;
+      --cream:        #fff6d6;
+      --green:        #b3f26b;
+    }
+    * { box-sizing:border-box; }
+    html,body {
+      margin:0;
+      height:100%;
+      font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;
+      background: linear-gradient(#3b2414 0, #24130b 25%, #120a06 100%);
+      color:var(--cream);
+    }
+    body {
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:12px;
+      padding-bottom:70px;
+    }
+
+    .header {
+      width:100%;
+      max-width:440px;
+      margin-bottom:10px;
+    }
+    .sign {
+      background:var(--caseys-red);
+      border-radius:14px 14px 4px 4px;
+      border:3px solid #000;
+      border-bottom:none;
+      padding:6px 10px 4px;
+      text-align:center;
+      box-shadow:0 6px 18px rgba(0,0,0,.6);
+    }
+    .sign-title {
+      font-weight:900;
+      letter-spacing:.28em;
+      color:var(--caseys-yellow);
+      text-shadow:0 0 4px rgba(0,0,0,.9);
+      font-size:clamp(16px,5vw,22px);
+    }
+    .sign-sub {
+      font-size:11px;
+      color:#fce9af;
+      margin-top:2px;
+    }
+    .sign-base {
+      background:var(--caseys-yellow);
+      color:#3b2414;
+      border-radius:0 0 10px 10px;
+      border:3px solid #000;
+      border-top:none;
+      padding:3px 10px 4px;
+      text-align:center;
+      font-weight:800;
+      font-size:11px;
+      text-transform:uppercase;
+    }
+
+    .btn-row {
+      margin-top:8px;
+      display:flex;
+      justify-content:center;
+    }
+    .btn {
+      padding:9px 18px;
+      background:var(--caseys-red);
+      color:var(--caseys-yellow);
+      border-radius:999px;
+      border:2px solid #000;
+      font-weight:900;
+      font-size:14px;
+      letter-spacing:.05em;
+      cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+      box-shadow:0 5px 14px rgba(0,0,0,.7);
+    }
+    .btn:active { transform:translateY(1px) scale(.98); }
+
+    .board-wrap {
+      width:100%;
+      max-width:440px;
+      margin-top:12px;
+      background:linear-gradient(#3b2414,#1c1009);
+      border-radius:18px;
+      border:3px solid #000;
+      box-shadow:0 10px 30px rgba(0,0,0,.8);
+      padding:10px;
+    }
+    .board-frame {
+      background:var(--caseys-yellow);
+      border-radius:12px;
+      padding:6px;
+    }
+    .board {
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:6px;
+    }
+    .cell {
+      position:relative;
+      aspect-ratio:1/1;
+      border-radius:10px;
+      padding:4px;
+      background:var(--caseys-dark);
+      border:2px solid var(--caseys-brown);
+      box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      font-size:clamp(11px,3.4vw,14px);
+      font-weight:700;
+      color:var(--cream);
+      cursor:pointer;
+      user-select:none;
+      touch-action:manipulation;
+    }
+    .cell:hover { border-color:var(--caseys-yellow); }
+    .cell:active { transform:scale(.97); }
+
+    .cell.marked {
+      background:#3a4b16;
+      border-color:var(--green);
+      box-shadow:0 0 0 2px rgba(0,0,0,.8);
+    }
+    .cell.free {
+      background:var(--caseys-red);
+      border-color:var(--caseys-yellow);
+      color:var(--caseys-yellow);
+      letter-spacing:.18em;
+    }
+    .cell .x {
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:clamp(36px,10vw,54px);
+      opacity:.18;
+      transform:rotate(-12deg);
+      pointer-events:none;
+      color:var(--green);
+      text-shadow:0 0 6px #000;
+    }
+    .chip {
+      position:absolute;
+      top:-6px;
+      right:-6px;
+      padding:2px 7px;
+      font-size:9px;
+      background:var(--green);
+      color:#132405;
+      border-radius:999px;
+      border:1px solid #000;
+      box-shadow:0 2px 8px rgba(0,0,0,.6);
+      text-transform:uppercase;
+      font-weight:800;
+    }
+
+    /* Center win modal */
+    .backdrop {
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.65);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:30;
+    }
+    .modal {
+      width:min(90vw, 420px);
+      background:linear-gradient(180deg, rgba(212,32,39,.96), rgba(107,59,23,.96));
+      border:3px solid #000;
+      border-radius:18px;
+      padding:18px 16px 16px;
+      box-shadow:0 18px 50px rgba(0,0,0,.8);
+      text-align:center;
+      color:var(--caseys-yellow);
+    }
+    .modal h2 {
+      margin:0 0 8px 0;
+      font-size:clamp(24px, 7vw, 32px);
+      letter-spacing:.25em;
+      text-shadow:0 0 10px rgba(0,0,0,.9);
+    }
+    .modal p {
+      margin:4px 0 14px 0;
+      font-size:13px;
+      color:#ffefb0;
+    }
+    .modal .btn {
+      margin-top:4px;
+      font-size:14px;
+      padding:9px 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="sign">
+      <div class="sign-title">BAR BINGO</div>
+      <div class="sign-sub">3×3 Card · Free Middle Square</div>
+    </div>
+    <div class="sign-base">Good Times at the Bar</div>
+    <div class="btn-row">
+      <button id="newBtn" class="btn">🎲 NEW GAME</button>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board-frame">
+      <div id="board" class="board" role="grid" aria-label="3x3 bar bingo board"></div>
+    </div>
+  </div>
+
+  <!-- Centered win popup -->
+  <div id="backdrop" class="backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="winTitle" aria-modal="true">
+      <h2 id="winTitle">BINGO</h2>
+      <p>You win — grab a prize at the bar 🍻</p>
+      <button id="modalNewBtn" class="btn">🎲 NEW GAME</button>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const PHRASES = [
+  "Drunk Patron looking for love",
+  "Drink bought for you",
+  "Jell-O shots",
+  "Open before noon",
+  "Slots",
+  "Bartender's family is there",
+  "Regular with cash on bar",
+  "Frozen pizza",
+  "Seasonally wrong decorations",
+  "A Regular Controls the Jukebox",
+  "No Flow to the Jukebox Songs",
+  "Dollars pinned up or hanging",
+  "Hand written signs",
+  "Drunk off duty employee",
+  "Maybe a cop?",
+  "Rear entry and exit",
+  "Hot older bartender",
+  "Red Bull Chiller",
+  "Hidden ash trays behind bar",
+  "Across the street from church",
+  "Jäegermeister chiller",
+  "People obviously on lunch break",
+  "Tiny glass served with canned/bottle beer",
+  "Camouflage",
+  "Sweat pants",
+  "Homemade food",
+  "Obviously more regulars than not",
+  "More women than men",
+  "Offered drugs",
+  "Living on a Prayer plays",
+  "Drop ceiling",
+  "Bartender tells life story",
+  "Anyone ever tell you that you look like…",
+  "Local restaurant delivery menus",
+  "Socks with sandles",
+  "Bathroom grafiti",
+  "Bar top grafiti",
+  "Sports reference from more than 10 years ago",
+  "Girl puking outside",
+  "Physical confrontation",
+  "Someone falls off a stool",
+  "Cocaine",
+  "Someone kicked out",
+  "Someone harassing the bartender",
+  "Women singing",
+  "Trump",
+  "Country Roads plays",
+  "Biden",
+  "American Flag",
+  "Bald Eagle",
+  "Ford",
+  "Chevy",
+  "Sponsored Little League Team",
+  "Framed Sports Jersey",
+  "Motorcycles parked outside",
+  "Florida Keys Apparel",
+  "Motorcycle Apparel",
+  "Branded Neon Sign",
+  "No Local Beers",
+  "Cans/Bottles Only",
+  "Live Music",
+  "Broken Soap Dispenser",
+  "Wobbly Table",
+  "Ceiling Tile Stains",
+  "Broken Floor Tiles",
+  "One Guy Knows Everyone",
+  "Wood Paneling",
+  "Yoga Pants",
+  "Sticky Condiment Caddy",
+  "Overstuffed Napkin Holder",
+  "Empty Napkin Holder",
+  "Stale Popcorn",
+  "Free Pretzels",
+  "Server forgets your name"
+];
+
+  let board = [];
+  let marked = [];
+
+  const boardEl    = document.getElementById("board");
+  const newBtn     = document.getElementById("newBtn");
+  const backdropEl = document.getElementById("backdrop");
+  const modalNew   = document.getElementById("modalNewBtn");
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function makeBoard(list) {
+    if (!Array.isArray(list) || list.length < 8) {
+      alert("Need at least 8 phrases in the list.");
+    }
+    const picks = shuffle(list).slice(0, 8);
+    const cells = [];
+    let k = 0;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (r === 1 && c === 1) cells.push("FREE");
+        else cells.push(picks[k++]);
+      }
+    }
+    return cells;
+  }
+
+  function checkWin(m) {
+    const lines = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+    return lines.some(line => line.every(i => m[i]));
+  }
+
+  function showModal(show) {
+    backdropEl.style.display = show ? "flex" : "none";
+    backdropEl.setAttribute("aria-hidden", show ? "false" : "true");
+  }
+
+  function draw() {
+    boardEl.innerHTML = "";
+    board.forEach((text, i) => {
+      const isFree   = text === "FREE";
+      const isMarked = marked[i];
+
+      const cell = document.createElement("div");
+      cell.className = "cell" +
+        (isFree   ? " free"   : "") +
+        (isMarked ? " marked" : "");
+      cell.setAttribute("role","gridcell");
+      cell.setAttribute("aria-pressed", String(isMarked));
+      cell.tabIndex = 0;
+
+      const span = document.createElement("span");
+      span.textContent = text;
+      cell.appendChild(span);
+
+      if (isMarked && !isFree) {
+        const x = document.createElement("div");
+        x.className = "x";
+        x.textContent = "✕";
+        cell.appendChild(x);
+      }
+      if (isFree) {
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.textContent = "on the house";
+        cell.appendChild(chip);
+      }
+
+      cell.addEventListener("click", () => toggle(i), { passive:true });
+      cell.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggle(i);
+        }
+      }, { passive:false });
+
+      boardEl.appendChild(cell);
+    });
+
+    if (checkWin(marked)) {
+      showModal(true);
+    }
+  }
+
+  function newGame() {
+    board  = makeBoard(PHRASES);
+    marked = Array(9).fill(false);
+    marked[4] = true; // center FREE
+    showModal(false);
+    draw();
+  }
+
+  function toggle(i) {
+    if (board[i] === "FREE") return;
+    marked[i] = !marked[i];
+    draw();
+  }
+
+  newBtn.addEventListener("click", newGame, { passive:true });
+  modalNew.addEventListener("click", () => {
+    newGame();
+    showModal(false);
+  }, { passive:true });
+
+  newGame();
+})();
+</script>
+</body>
+</html>
